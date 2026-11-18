@@ -1,0 +1,216 @@
+# 알림 규칙
+# 라벨 규칙
+#   severity : critical / warning / info
+#   category : pod / resource / site / quality / standby / tunnel / data
+#   category="site" → Discord + 이메일 + 진단 엔진 웹훅
+# Blackbox target_name 규칙
+#   service-domain(Cloudflare 도메인), aws-alb, onprem-standby(cloudflared 경로), tunnel-onprem, tunnel-aws
+
+groups:
+  # 1. Pod 장애 (클러스터 안에서 복구 → Discord만)
+  - name: pod
+    rules:
+      - alert: PodCrashLooping
+        expr: increase(kube_pod_container_status_restarts_total{namespace!~"kube-system"}[5m]) > 2
+        for: 1m
+        labels:
+          severity: warning
+          category: pod
+        annotations:
+          summary: "{{ $labels.env }} {{ $labels.pod }} 재시작 반복"
+          description: "최근 5분간 {{ $value | printf \"%.0f\" }}회 재시작했습니다."
+
+      - alert: PodNotReady
+        expr: sum by (env, namespace, pod) (kube_pod_status_ready{condition="false", namespace!~"kube-system"}) > 0
+        for: 2m
+        labels:
+          severity: warning
+          category: pod
+        annotations:
+          summary: "{{ $labels.env }} {{ $labels.pod }} Ready 아님"
+          description: "2분 이상 Ready 상태가 아닙니다."
+
+      - alert: DeploymentReplicasUnavailable
+        expr: |
+          kube_deployment_status_replicas_available{env="aws"}
+          < kube_deployment_spec_replicas{env="aws"}
+        for: 2m
+        labels:
+          severity: warning
+          category: pod
+        annotations:
+          summary: "{{ $labels.deployment }} 가용 Pod 부족"
+          description: "원하는 수보다 사용 가능한 Pod가 적은 상태가 2분 이상 지속됩니다."
+
+  # 2. 자원 (원인 참고용 → Discord만)
+  - name: resource
+    rules:
+      - alert: NodeHighCPU
+        expr: 100 - (avg by (env, node) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+          category: resource
+        annotations:
+          summary: "{{ $labels.env }} {{ $labels.node }} CPU {{ $value | printf \"%.0f\" }}%"
+          description: "CPU 사용률이 5분 이상 90%를 넘었습니다."
+
+      - alert: NodeHighMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          category: resource
+        annotations:
+          summary: "{{ $labels.env }} {{ $labels.node }} 메모리 {{ $value | printf \"%.0f\" }}%"
+          description: "메모리 사용률이 5분 이상 90%를 넘었습니다."
+
+      - alert: NodeDiskFull
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: resource
+        annotations:
+          summary: "{{ $labels.env }} {{ $labels.node }} 디스크 {{ $value | printf \"%.0f\" }}%"
+          description: "{{ $labels.mountpoint }} 사용률이 85%를 넘었습니다."
+
+  # 3. AWS 사이트 장애 (DR 판단 → Discord + 이메일 + 진단 엔진)
+  - name: site
+    rules:
+      - alert: ServiceDomainDown
+        expr: probe_success{target_name="service-domain"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: site
+          env: aws
+        annotations:
+          summary: "서비스 도메인 접속 실패"
+          description: "Cloudflare 경유 서비스 도메인 점검이 1분 이상 실패했습니다."
+
+      - alert: AWSOriginDown
+        expr: probe_success{target_name="aws-alb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: site
+          env: aws
+        annotations:
+          summary: "AWS ALB(원본) 응답 없음"
+          description: "AWS ALB 직접 점검이 1분 이상 실패했습니다."
+
+      - alert: AWSMetricsMissing
+        expr: up{env="aws", job="aws-prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: site
+          env: aws
+        annotations:
+          summary: "AWS 지표 수집 중단"
+          description: "AWS 로컬 Prometheus에서 지표를 1분 이상 가져오지 못했습니다."
+
+  # 4. 품질 저하 (Error Budget 소진)
+  - name: quality
+    rules:
+      # 실제 운영 기준 (1시간·5분 창)
+      - alert: ErrorBudgetFastBurn
+        expr: service:error_budget_burn:rate1h > 14.4 and service:error_budget_burn:rate5m > 14.4
+        labels:
+          severity: critical
+          category: quality
+        annotations:
+          summary: "Error Budget 급속 소진 (1h {{ $value | printf \"%.1f\" }}배)"
+          description: "1시간·5분 창 모두 허용치의 14.4배 이상 속도로 실패하고 있습니다."
+
+      # 시연·장애 실험용 단축 창 (5분·1분) — MTTD 2분 목표 대응
+      - alert: ErrorBudgetFastBurnDemo
+        expr: service:error_budget_burn:rate5m > 14.4 and service:error_budget_burn:rate1m > 14.4
+        for: 30s
+        labels:
+          severity: critical
+          category: quality
+        annotations:
+          summary: "[실험용] Error Budget 급속 소진"
+          description: "5분·1분 창 모두 허용치의 14.4배 이상 속도로 실패하고 있습니다."
+
+      - alert: ErrorBudgetSlowBurn
+        expr: service:error_budget_burn:rate6h > 6 and service:error_budget_burn:rate30m > 6
+        labels:
+          severity: warning
+          category: quality
+        annotations:
+          summary: "Error Budget 완만한 소진"
+          description: "6시간·30분 창 모두 허용치의 6배 이상 속도로 실패하고 있습니다."
+
+      - alert: LatencySLOViolation
+        expr: service:sli_latency_300ms:ratio_rate5m < 0.99
+        for: 5m
+        labels:
+          severity: warning
+          category: quality
+        annotations:
+          summary: "응답 시간 목표 미달 ({{ $value | humanizePercentage }})"
+          description: "300ms 이내 응답 비율이 99% 아래로 5분 이상 유지됩니다."
+
+  # 5. Standby 준비 상태 (DR 가능 여부 → Discord)
+  - name: standby
+    rules:
+      - alert: ReplicationLagHigh
+        expr: max by (env) (cnpg_pg_replication_lag{env="onprem"}) > 30
+        for: 1m
+        labels:
+          severity: warning
+          category: standby
+        annotations:
+          summary: "온프렘 복제 지연 {{ $value | printf \"%.0f\" }}초"
+          description: "복제 지연이 30초를 넘었습니다. RPO 목표(1분)에 근접합니다."
+
+      - alert: StandbyNotReady
+        expr: probe_success{target_name="onprem-standby"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          category: standby
+          env: onprem
+        annotations:
+          summary: "온프렘 Standby 응답 없음"
+          description: "온프렘 서비스 점검이 2분 이상 실패했습니다. DR 불가 상태일 수 있습니다."
+
+      - alert: OnpremMetricsMissing
+        expr: up{env="onprem"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          category: standby
+        annotations:
+          summary: "온프렘 {{ $labels.job }} 수집 실패"
+          description: "온프렘 수집 대상에서 2분 이상 지표를 가져오지 못했습니다."
+
+  # 6. 터널
+  - name: tunnel
+    rules:
+      - alert: TunnelDown
+        expr: probe_success{target_name=~"tunnel-.*"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          category: tunnel
+        annotations:
+          summary: "{{ $labels.target_name }} 터널 연결 실패"
+          description: "Tailscale 경유 TCP 점검이 2분 이상 실패했습니다."
+
+  # 7. 데이터 정합성
+  - name: data
+    rules:
+      - alert: CouponDuplicateIssued
+        expr: increase(coupon_duplicate_total[5m]) > 0
+        labels:
+          severity: critical
+          category: data
+        annotations:
+          summary: "쿠폰 중복 발급 발생"
+          description: "최근 5분간 중복 발급이 {{ $value | printf \"%.0f\" }}건 감지됐습니다."
