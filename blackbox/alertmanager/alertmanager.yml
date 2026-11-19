@@ -1,0 +1,83 @@
+# 알림 라우팅
+# 비밀값은 secrets/ 아래 파일로 관리 (Git 제외)
+#   secrets/discord_webhook     Discord 웹훅 URL
+#   secrets/diagnosis_webhook   진단 엔진 웹훅 URL
+#   secrets/smtp_password       Gmail 앱 비밀번호 (이메일 사용 시)
+
+# 이메일 사용 시 주석 해제 후 값 입력
+# global:
+#   smtp_smarthost: 'smtp.gmail.com:587'
+#   smtp_from: '<보내는 Gmail 주소>'
+#   smtp_auth_username: '<보내는 Gmail 주소>'
+#   smtp_auth_password_file: /etc/alertmanager/secrets/smtp_password
+#   smtp_require_tls: true
+
+templates:
+  - /etc/alertmanager/templates/*.tmpl
+
+route:
+  receiver: discord
+  group_by: ['alertname', 'env']
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  routes:
+    # 사이트 장애: 같은 사건이면 묶어서 한 번에 전달
+    - matchers: ['category="site"']
+      receiver: site-critical
+      group_by: ['category', 'env']
+      group_wait: 10s
+      repeat_interval: 30m
+
+    # 품질 저하 critical: 진단 엔진도 호출
+    - matchers: ['category="quality"', 'severity="critical"']
+      receiver: diagnosis
+      group_by: ['alertname']
+      repeat_interval: 30m
+
+    # 데이터 정합성: 즉시 전달
+    - matchers: ['category="data"']
+      receiver: discord
+      group_wait: 0s
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/secrets/discord_webhook
+        send_resolved: true
+        title: '{{ template "discord.title" . }}'
+        message: '{{ template "discord.message" . }}'
+
+  - name: diagnosis
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/secrets/discord_webhook
+        send_resolved: true
+        title: '{{ template "discord.title" . }}'
+        message: '{{ template "discord.message" . }}'
+    webhook_configs:
+      - url_file: /etc/alertmanager/secrets/diagnosis_webhook
+        send_resolved: true
+
+  - name: site-critical
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/secrets/discord_webhook
+        send_resolved: true
+        title: '{{ template "discord.title" . }}'
+        message: '{{ template "discord.message" . }}'
+    webhook_configs:
+      - url_file: /etc/alertmanager/secrets/diagnosis_webhook
+        send_resolved: true
+    # 이메일 사용 시 주석 해제
+    # email_configs:
+    #   - to: '<받는 주소>'
+    #     send_resolved: true
+
+inhibit_rules:
+  # AWS 사이트 장애 중에는 같은 사이트의 Pod·자원 알림 억제
+  - source_matchers: ['category="site"', 'env="aws"']
+    target_matchers: ['category=~"pod|resource"']
+    equal: ['env']
+
+  # AWS 사이트 장애 중에는 품질 저하 알림 억제 (같은 원인의 증상)
+  - source_matchers: ['category="site"', 'env="aws"']
+    target_matchers: ['category="quality"']

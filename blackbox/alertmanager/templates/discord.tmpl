@@ -1,0 +1,13 @@
+{{ define "discord.title" -}}
+[{{ if eq .Status "firing" }}발생{{ else }}해소{{ end }}{{ if gt (len .Alerts.Firing) 1 }} {{ len .Alerts.Firing }}건{{ end }}] {{ .CommonLabels.alertname }}{{ if .CommonLabels.env }} ({{ .CommonLabels.env }}){{ end }}
+{{- end }}
+
+{{ define "discord.message" -}}
+{{ range .Alerts -}}
+**{{ .Annotations.summary }}**
+{{ .Annotations.description }}
+등급: {{ .Labels.severity }} | 분류: {{ .Labels.category }}{{ if .Labels.env }} | 사이트: {{ .Labels.env }}{{ end }}
+시작: {{ .StartsAt.Local.Format "01/02 15:04:05" }}{{ if eq .Status "resolved" }} | 해소: {{ .EndsAt.Local.Format "01/02 15:04:05" }}{{ end }}
+
+{{ end -}}
+{{- end }}

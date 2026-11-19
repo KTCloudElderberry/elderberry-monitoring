@@ -1,0 +1,82 @@
+# 계산 규칙 (recording rules)
+# - 앱 지표 이름은 prometheus-fastapi-instrumentator 기본값 기준
+#   http_requests_total{service, status}, http_request_duration_seconds_bucket{service, le}
+#   쿠폰 지표(coupon_issued_total, coupon_duplicate_total)는 앱 담당과 이름 맞춘 뒤 수정
+# - 가용성 SLO 99.5% → 허용 실패율 0.005
+
+groups:
+  # 1. 요청량·에러량 (창별)
+  - name: sli-requests
+    rules:
+      - record: service:http_requests:rate1m
+        expr: sum by (service) (rate(http_requests_total{service="coupon"}[1m]))
+      - record: service:http_requests:rate5m
+        expr: sum by (service) (rate(http_requests_total{service="coupon"}[5m]))
+      - record: service:http_requests:rate30m
+        expr: sum by (service) (rate(http_requests_total{service="coupon"}[30m]))
+      - record: service:http_requests:rate1h
+        expr: sum by (service) (rate(http_requests_total{service="coupon"}[1h]))
+      - record: service:http_requests:rate6h
+        expr: sum by (service) (rate(http_requests_total{service="coupon"}[6h]))
+
+      - record: service:http_errors:rate1m
+        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[1m]))
+      - record: service:http_errors:rate5m
+        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[5m]))
+      - record: service:http_errors:rate30m
+        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[30m]))
+      - record: service:http_errors:rate1h
+        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[1h]))
+      - record: service:http_errors:rate6h
+        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[6h]))
+
+  # 2. 가용성 SLI, Error Budget 소진 속도
+  - name: sli-availability
+    rules:
+      - record: service:sli_availability:ratio_rate5m
+        expr: 1 - (service:http_errors:rate5m / service:http_requests:rate5m)
+
+      # 소진 속도 = 현재 실패율 ÷ 허용 실패율(0.005). 1이면 딱 맞게 소진, 14.4면 매우 빠름
+      - record: service:error_budget_burn:rate1m
+        expr: (service:http_errors:rate1m / service:http_requests:rate1m) / 0.005
+      - record: service:error_budget_burn:rate5m
+        expr: (service:http_errors:rate5m / service:http_requests:rate5m) / 0.005
+      - record: service:error_budget_burn:rate30m
+        expr: (service:http_errors:rate30m / service:http_requests:rate30m) / 0.005
+      - record: service:error_budget_burn:rate1h
+        expr: (service:http_errors:rate1h / service:http_requests:rate1h) / 0.005
+      - record: service:error_budget_burn:rate6h
+        expr: (service:http_errors:rate6h / service:http_requests:rate6h) / 0.005
+
+      # Error Budget 잔량 (Prometheus 보관 기간이 7일이라 30일 대신 1일 기준)
+      - record: service:error_budget_remaining:ratio_1d
+        expr: 1 - ((1 - avg_over_time(service:sli_availability:ratio_rate5m[1d])) / 0.005)
+
+  # 3. 지연 SLI (앱 히스토그램 버킷에 0.3초 필수)
+  - name: sli-latency
+    rules:
+      - record: service:sli_latency_300ms:ratio_rate5m
+        expr: |
+          sum by (service) (rate(http_request_duration_seconds_bucket{service="coupon", le="0.3"}[5m]))
+          /
+          sum by (service) (rate(http_request_duration_seconds_count{service="coupon"}[5m]))
+      - record: service:http_request_duration_seconds:p95_5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (service, le) (rate(http_request_duration_seconds_bucket{service="coupon"}[5m])))
+
+  # 4. 외부 가용성 (Blackbox). AWS 전체 장애로 앱 지표가 끊겨도 계산 가능
+  - name: sli-external
+    rules:
+      - record: probe:service_domain_success:ratio_5m
+        expr: avg_over_time(probe_success{target_name="service-domain"}[5m])
+      - record: probe:service_domain_duration_seconds:avg_5m
+        expr: avg_over_time(probe_duration_seconds{target_name="service-domain"}[5m])
+
+  # 5. 쿠폰 정합성 (DR 전후 비교용)
+  - name: coupon
+    rules:
+      - record: coupon:issued:total
+        expr: sum by (env) (coupon_issued_total)
+      - record: coupon:duplicate:total
+        expr: sum by (env) (coupon_duplicate_total)

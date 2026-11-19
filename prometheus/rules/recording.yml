@@ -1,34 +1,48 @@
 # 계산 규칙 (recording rules)
-# - 앱 지표 이름은 prometheus-fastapi-instrumentator 기본값 기준
-#   http_requests_total{service, status}, http_request_duration_seconds_bucket{service, le}
-#   쿠폰 지표(coupon_issued_total, coupon_duplicate_total)는 앱 담당과 이름 맞춘 뒤 수정
-# - 가용성 SLO 99.5% → 허용 실패율 0.005
+# 쿠폰 앱(app/main.py) 실제 지표 기준
+#   http_request_duration_seconds{method, path, status}  히스토그램 (_count = 요청 수)
+#   coupon_issue_total{result, site}                    발급 시도 결과별 카운터
+#     result: issued / duplicate(이미 받은 사용자, 정상 차단) / sold_out / standby / error
+# SLI 대상: 쿠폰 발급 API (path="/api/coupons/issue")
+# 가용성 SLO 99.5% → 허용 실패율 0.005
+# env 라벨은 수집 쪽에서 붙임 (AWS: Agent externalLabels, 온프렘: 수집 설정)
+# 사이트 구분 없이 합산해서 Failover 후에도 SLI가 이어지게 함
 
 groups:
   # 1. 요청량·에러량 (창별)
   - name: sli-requests
     rules:
       - record: service:http_requests:rate1m
-        expr: sum by (service) (rate(http_requests_total{service="coupon"}[1m]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[1m]))
+        labels: {service: coupon}
       - record: service:http_requests:rate5m
-        expr: sum by (service) (rate(http_requests_total{service="coupon"}[5m]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[5m]))
+        labels: {service: coupon}
       - record: service:http_requests:rate30m
-        expr: sum by (service) (rate(http_requests_total{service="coupon"}[30m]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[30m]))
+        labels: {service: coupon}
       - record: service:http_requests:rate1h
-        expr: sum by (service) (rate(http_requests_total{service="coupon"}[1h]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[1h]))
+        labels: {service: coupon}
       - record: service:http_requests:rate6h
-        expr: sum by (service) (rate(http_requests_total{service="coupon"}[6h]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[6h]))
+        labels: {service: coupon}
 
       - record: service:http_errors:rate1m
-        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[1m]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue", status=~"5.."}[1m])) or vector(0)
+        labels: {service: coupon}
       - record: service:http_errors:rate5m
-        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[5m]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue", status=~"5.."}[5m])) or vector(0)
+        labels: {service: coupon}
       - record: service:http_errors:rate30m
-        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[30m]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue", status=~"5.."}[30m])) or vector(0)
+        labels: {service: coupon}
       - record: service:http_errors:rate1h
-        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[1h]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue", status=~"5.."}[1h])) or vector(0)
+        labels: {service: coupon}
       - record: service:http_errors:rate6h
-        expr: sum by (service) (rate(http_requests_total{service="coupon", status=~"5.."}[6h]))
+        expr: sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue", status=~"5.."}[6h])) or vector(0)
+        labels: {service: coupon}
 
   # 2. 가용성 SLI, Error Budget 소진 속도
   - name: sli-availability
@@ -52,18 +66,20 @@ groups:
       - record: service:error_budget_remaining:ratio_1d
         expr: 1 - ((1 - avg_over_time(service:sli_availability:ratio_rate5m[1d])) / 0.005)
 
-  # 3. 지연 SLI (앱 히스토그램 버킷에 0.3초 필수)
+  # 3. 지연 SLI (앱 히스토그램 버킷에 0.3초 추가 필요)
   - name: sli-latency
     rules:
       - record: service:sli_latency_300ms:ratio_rate5m
         expr: |
-          sum by (service) (rate(http_request_duration_seconds_bucket{service="coupon", le="0.3"}[5m]))
+          sum(rate(http_request_duration_seconds_bucket{path="/api/coupons/issue", le="0.3"}[5m]))
           /
-          sum by (service) (rate(http_request_duration_seconds_count{service="coupon"}[5m]))
+          sum(rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[5m]))
+        labels: {service: coupon}
       - record: service:http_request_duration_seconds:p95_5m
         expr: |
           histogram_quantile(0.95,
-            sum by (service, le) (rate(http_request_duration_seconds_bucket{service="coupon"}[5m])))
+            sum by (le) (rate(http_request_duration_seconds_bucket{path="/api/coupons/issue"}[5m])))
+        labels: {service: coupon}
 
   # 4. 외부 가용성 (Blackbox). AWS 전체 장애로 앱 지표가 끊겨도 계산 가능
   - name: sli-external
@@ -73,10 +89,12 @@ groups:
       - record: probe:service_domain_duration_seconds:avg_5m
         expr: avg_over_time(probe_duration_seconds{target_name="service-domain"}[5m])
 
-  # 5. 쿠폰 정합성 (DR 전후 비교용)
+  # 5. 쿠폰 발급 현황 (사이트별)
   - name: coupon
     rules:
+      # 결과별 초당 발급 시도 (issued / duplicate / sold_out / standby / error)
+      - record: coupon:issue:rate1m
+        expr: sum by (site, result) (rate(coupon_issue_total[1m]))
+      # 사이트별 발급 성공 누적 (Pod 재시작 시 초기화되므로 DR 전후 정확한 비교는 DB 기준)
       - record: coupon:issued:total
-        expr: sum by (env) (coupon_issued_total)
-      - record: coupon:duplicate:total
-        expr: sum by (env) (coupon_duplicate_total)
+        expr: sum by (site) (coupon_issue_total{result="issued"})

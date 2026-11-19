@@ -1,7 +1,7 @@
 # 알림 규칙
 # 라벨 규칙
 #   severity : critical / warning / info
-#   category : pod / resource / site / quality / standby / tunnel / data
+#   category : pod / resource / site / quality / standby / tunnel / data(쿠폰 발급)
 #   category="site" → Discord + 이메일 + 진단 엔진 웹훅
 # Blackbox target_name 규칙
 #   service-domain(Cloudflare 도메인), aws-alb, onprem-standby(cloudflared 경로), tunnel-onprem, tunnel-aws
@@ -203,14 +203,16 @@ groups:
           summary: "{{ $labels.target_name }} 터널 연결 실패"
           description: "Tailscale 경유 TCP 점검이 2분 이상 실패했습니다."
 
-  # 7. 데이터 정합성
-  - name: data
+  # 7. 쿠폰 발급
+  - name: coupon
     rules:
-      - alert: CouponDuplicateIssued
-        expr: increase(coupon_duplicate_total[5m]) > 0
+      # 앱이 DB 오류로 발급에 실패하는 상황 (result="error")
+      - alert: CouponIssueErrors
+        expr: sum by (site) (rate(coupon_issue_total{result="error"}[2m])) > 0
+        for: 1m
         labels:
-          severity: critical
+          severity: warning
           category: data
         annotations:
-          summary: "쿠폰 중복 발급 발생"
-          description: "최근 5분간 중복 발급이 {{ $value | printf \"%.0f\" }}건 감지됐습니다."
+          summary: "{{ $labels.site }} 쿠폰 발급 오류 발생"
+          description: "DB 오류 등으로 발급에 실패한 요청이 1분 이상 계속됩니다."
