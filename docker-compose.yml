@@ -7,6 +7,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=7d
       - --web.enable-lifecycle
+      - --web.enable-remote-write-receiver
     volumes:
       - ./prometheus:/etc/prometheus:Z
       - prometheus-data:/prometheus
@@ -24,6 +25,7 @@ services:
     volumes:
       - ./alertmanager:/etc/alertmanager:Z
       - alertmanager-data:/alertmanager
+      - /etc/localtime:/etc/localtime:ro
     ports:
       - "9093:9093"
     mem_limit: 128m

@@ -1,0 +1,44 @@
+# EKS kube-prometheus-stack — Agent 모드
+# 수집만 하고 저장·계산·알림은 KT 모니터링 VM에서 처리
+# 설치: helm upgrade --install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f values-agent.yaml
+
+prometheus:
+  agentMode: true
+  # 쿠폰 앱 수집 (앱 Service 라벨 app=coupon, 포트 이름 http 가정 — 다르면 수정)
+  additionalServiceMonitors:
+    - name: coupon
+      selector:
+        matchLabels:
+          app: coupon
+      namespaceSelector:
+        any: true
+      endpoints:
+        - port: http
+          path: /metrics
+          interval: 15s
+
+  prometheusSpec:
+    # 모든 지표에 사이트 라벨
+    externalLabels:
+      env: aws
+    # 같은 네임스페이스 밖의 ServiceMonitor/PodMonitor도 수집
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 512Mi}
+    remoteWrite:
+      - url: http://<KT 모니터링 VM Tailscale IP>:9090/api/v1/write
+        # KT VM 메모리(2GB) 보호: 규칙에 쓰는 지표만 전송
+        writeRelabelConfigs:
+          - sourceLabels: [__name__]
+            regex: "up|http_request_duration_seconds_(bucket|count|sum)|coupon_issue_total|kube_pod_status_ready|kube_pod_container_status_restarts_total|kube_deployment_status_replicas_available|kube_deployment_spec_replicas|node_cpu_seconds_total|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|node_filesystem_avail_bytes|node_filesystem_size_bytes|cnpg_.*"
+            action: keep
+
+# 알림·대시보드는 KT에서만
+alertmanager:
+  enabled: false
+grafana:
+  enabled: false
+defaultRules:
+  create: false

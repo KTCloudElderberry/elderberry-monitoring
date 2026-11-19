@@ -103,15 +103,16 @@ groups:
           description: "AWS ALB 직접 점검이 1분 이상 실패했습니다."
 
       - alert: AWSMetricsMissing
-        expr: up{env="aws", job="aws-prometheus"} == 0
-        for: 1m
+        # AWS Agent가 remote_write로 보내는 데이터가 1분간 끊기면 발생
+        expr: absent_over_time(up{env="aws"}[1m])
+        for: 30s
         labels:
           severity: critical
           category: site
           env: aws
         annotations:
           summary: "AWS 지표 수집 중단"
-          description: "AWS 로컬 Prometheus에서 지표를 1분 이상 가져오지 못했습니다."
+          description: "AWS Agent에서 보내는 지표가 1분 이상 들어오지 않았습니다."
 
   # 4. 품질 저하 (Error Budget 소진)
   - name: quality
