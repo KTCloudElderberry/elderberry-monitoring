@@ -28,7 +28,7 @@ prometheus:
       requests: {cpu: 100m, memory: 256Mi}
       limits: {memory: 512Mi}
     remoteWrite:
-      - url: http://<KT 모니터링 VM Tailscale IP>:9090/api/v1/write
+      - url: http://100.96.199.122:9090/api/v1/write
         # KT VM 메모리(2GB) 보호: 규칙에 쓰는 지표만 전송
         writeRelabelConfigs:
           - sourceLabels: [__name__]
