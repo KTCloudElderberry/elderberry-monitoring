@@ -40,3 +40,28 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
+
+  # ---------- 온프레미스 (Standby) ----------
+  - job_name: onprem-node
+    static_configs:
+      - targets: ['100.76.143.125:9100']
+        labels: {env: onprem, node: onprem-k3s}
+
+  - job_name: blackbox-tunnel
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ['100.76.143.125:9100']
+        labels: {target_name: tunnel-onprem, env: onprem}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+
+
+
