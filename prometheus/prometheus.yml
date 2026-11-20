@@ -45,7 +45,7 @@ scrape_configs:
   - job_name: onprem-node
     static_configs:
       - targets: ['100.76.143.125:9100']
-        labels: {env: onprem, node: onprem-k3s}
+        labels: {env: onprem, node: onprem-cp}
 
   - job_name: blackbox-tunnel
     metrics_path: /probe
