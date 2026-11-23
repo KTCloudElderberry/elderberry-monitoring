@@ -57,6 +57,18 @@ services:
       - "3000:3000"
     mem_limit: 512m
     restart: unless-stopped
+  node-exporter:
+    image: prom/node-exporter:v1.12.1
+    container_name: node-exporter
+    restart: unless-stopped
+    command:
+      - '--path.rootfs=/host'
+    pid: host
+    volumes:
+      - '/:/host:ro,rslave'
+    security_opt:
+      - label=disable
+    mem_limit: 64m
 
 volumes:
   prometheus-data:

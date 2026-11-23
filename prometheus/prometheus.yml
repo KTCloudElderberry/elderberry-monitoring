@@ -61,7 +61,11 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
-
+  # ---------- KT 모니터링 VM 자기 자신 ----------
+  - job_name: kt-node
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels: {env: kt, node: monitoring}
 
 
 
