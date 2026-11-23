@@ -1,0 +1,51 @@
+# 모니터링 설정 파일 자동 검사
+# push·PR 때마다 Prometheus·Alertmanager·Blackbox·Grafana 설정 문법을 확인한다
+# VM에서 쓰는 것과 같은 버전의 이미지로 검사한다
+name: config-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: Prometheus 설정·규칙 검사
+        run: |
+          docker run --rm \
+            -v "$PWD/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool \
+            prom/prometheus:v3.13.5 \
+            check config /etc/prometheus/prometheus.yml
+
+      - name: Alertmanager 설정 검사
+        run: |
+          docker run --rm \
+            -v "$PWD/alertmanager:/etc/alertmanager:ro" \
+            --entrypoint amtool \
+            prom/alertmanager:v0.35.0 \
+            check-config /etc/alertmanager/alertmanager.yml
+
+      - name: Blackbox 설정 검사
+        run: |
+          docker run --rm \
+            -v "$PWD/blackbox:/config:ro" \
+            prom/blackbox-exporter:v0.29.1 \
+            --config.file=/config/blackbox.yml --config.check
+
+      - name: Grafana 대시보드 JSON 검사
+        run: |
+          for f in grafana/dashboards/*.json; do
+            echo "검사: $f"
+            jq empty "$f"
+          done
+
+      - name: docker-compose 문법 검사
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
