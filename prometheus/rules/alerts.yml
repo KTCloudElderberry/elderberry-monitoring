@@ -32,8 +32,8 @@ groups:
 
       - alert: DeploymentReplicasUnavailable
         expr: |
-          kube_deployment_status_replicas_available{env="aws"}
-          < kube_deployment_spec_replicas{env="aws"}
+          kube_deployment_status_replicas_available{namespace="coupon"}
+          < kube_deployment_spec_replicas{namespace="coupon"}
         for: 2m
         labels:
           severity: warning
