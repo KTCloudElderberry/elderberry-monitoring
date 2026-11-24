@@ -1,13 +1,16 @@
+{{/* Discord 알림 제목: [FIRING:2] AlertName (env) / [RESOLVED] AlertName (env) */}}
 {{ define "discord.title" -}}
-[{{ if eq .Status "firing" }}발생{{ else }}해소{{ end }}{{ if gt (len .Alerts.Firing) 1 }} {{ len .Alerts.Firing }}건{{ end }}] {{ .CommonLabels.alertname }}{{ if .CommonLabels.env }} ({{ .CommonLabels.env }}){{ end }}
+[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ if .CommonLabels.alertname }}{{ .CommonLabels.alertname }}{{ else }}{{ len .Alerts }} alerts{{ end }}{{ with .CommonLabels.env }} ({{ . }}){{ end }}
 {{- end }}
 
+{{/* Discord 알림 본문: 알림마다 이름, 요약, 설명, 등급, 시각 */}}
 {{ define "discord.message" -}}
 {{ range .Alerts -}}
-**{{ .Annotations.summary }}**
-{{ .Annotations.description }}
-등급: {{ .Labels.severity }} | 분류: {{ .Labels.category }}{{ if .Labels.env }} | 사이트: {{ .Labels.env }}{{ end }}
-시작: {{ .StartsAt.Local.Format "01/02 15:04:05" }}{{ if eq .Status "resolved" }} | 해소: {{ .EndsAt.Local.Format "01/02 15:04:05" }}{{ end }}
+**{{ .Labels.alertname }}**{{ with .Annotations.summary }} - {{ . }}{{ end }}
+{{ with .Annotations.description }}{{ . }}
+{{ end -}}
+Severity: {{ .Labels.severity }}{{ with .Labels.category }} | Category: {{ . }}{{ end }}{{ with .Labels.env }} | Env: {{ . }}{{ end }}
+Started: {{ .StartsAt.Local.Format "01/02 15:04:05" }}{{ if eq .Status "resolved" }} | Resolved: {{ .EndsAt.Local.Format "01/02 15:04:05" }}{{ end }}
 
 {{ end -}}
 {{- end }}
