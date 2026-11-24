@@ -30,9 +30,11 @@ scrape_configs:
     params:
       module: [http_2xx]
     static_configs:
-      - targets: ['https://example.com']
-        labels:
-          target_name: test-site
+      - targets: ['https://onprem.elderberry-coupon.com/readyz']
+        labels: {target_name: onprem-standby, env: onprem}
+      - targets: ['https://coupon.elderberry-coupon.com/readyz']
+        labels: {target_name: service-domain, env: aws}
+  
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -40,7 +42,7 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
-
+    
   # ---------- 온프레미스 (Standby) ----------
   - job_name: onprem-node
     static_configs:
