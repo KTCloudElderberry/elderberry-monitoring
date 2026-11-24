@@ -98,3 +98,15 @@ groups:
       # 사이트별 발급 성공 누적 (Pod 재시작 시 초기화되므로 DR 전후 정확한 비교는 DB 기준)
       - record: coupon:issued:total
         expr: sum by (site) (coupon_issue_total{result="issued"})
+
+  # 사이트별 (진단·대시보드용. SLO는 위 service: 규칙 사용)
+  - name: sli-by-env
+    rules:
+      - record: env:http_requests:rate5m
+        expr: sum by (env) (rate(http_request_duration_seconds_count{path="/api/coupons/issue"}[5m]))
+      - record: env:http_errors:rate5m
+        expr: sum by (env) (rate(http_request_duration_seconds_count{path="/api/coupons/issue", status=~"5.."}[5m]))
+      - record: env:sli_availability:ratio_rate5m
+        expr: 1 - (env:http_errors:rate5m / env:http_requests:rate5m)
+      - record: env:http_request_duration_seconds:p95_5m
+        expr: histogram_quantile(0.95, sum by (env, le) (rate(http_request_duration_seconds_bucket{path="/api/coupons/issue"}[5m])))

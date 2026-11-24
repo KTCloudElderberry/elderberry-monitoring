@@ -190,7 +190,7 @@ groups:
         annotations:
           summary: "온프렘 {{ $labels.job }} 수집 실패"
           description: "온프렘 수집 대상에서 2분 이상 지표를 가져오지 못했습니다."
-      - alert: OnpremNodeMissing
+      - alert: OnpremNodeAgentDown
         expr: count(count_over_time(up{env="onprem", job="onprem-agent"}[1m])) < 2
         for: 30s
         labels:
