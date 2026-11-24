@@ -211,6 +211,18 @@ groups:
           summary: "온프렘 {{ $labels.job }} 수집 실패"
           description: "온프렘 수집 대상에서 2분 이상 지표를 가져오지 못했습니다."
 
+      - alert: OnpremAppReplicasLow
+        expr: kube_deployment_status_replicas_available{env="onprem", namespace="coupon", deployment="coupon"} < 2
+        for: 2m
+        labels:
+          severity: warning
+          category: standby
+        annotations:
+          summary: "온프렘 쿠폰 앱 가용 Pod 2개 미만"
+          description: "온프렘 coupon 앱 가용 Pod가 2개 미만입니다. Failover 시 트래픽 수용 능력이 부족할 수 있습니다."
+
+
+
   # 6. 터널
   - name: tunnel
     rules:
