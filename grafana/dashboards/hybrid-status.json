@@ -252,8 +252,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - avg by (node) (rate(node_cpu_seconds_total{env=\"onprem\", mode=\"idle\"}[5m])))",
-          "legendFormat": "{{node}}"
+          "expr": "100 * (1 - avg by (agent) (rate(node_cpu_seconds_total{env=\"onprem\", mode=\"idle\"}[5m])))",
+          "legendFormat": "{{agent}}"
         }
       ],
       "fieldConfig": {
@@ -312,8 +312,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{env=\"onprem\"} / node_memory_MemTotal_bytes{env=\"onprem\"})",
-          "legendFormat": "{{node}}"
+          "expr": "100 * (1 - sum by (agent) (node_memory_MemAvailable_bytes{env=\"onprem\"}) / sum by (agent) (node_memory_MemTotal_bytes{env=\"onprem\"}))",
+          "legendFormat": "{{agent}}"
         }
       ],
       "fieldConfig": {
