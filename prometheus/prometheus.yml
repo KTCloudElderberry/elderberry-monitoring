@@ -34,6 +34,8 @@ scrape_configs:
         labels: {target_name: onprem-standby, env: onprem}
       - targets: ['https://coupon.elderberry-coupon.com/readyz']
         labels: {target_name: service-domain, env: aws}
+      - targets: ['https://aws.elderberry-coupon.com/readyz']
+        labels: {target_name: aws-alb, env: aws}
   
     relabel_configs:
       - source_labels: [__address__]
@@ -50,8 +52,8 @@ scrape_configs:
     params:
       module: [tcp_connect]
     static_configs:
-      - targets: ['100.76.143.125:9100']
-        labels: {target_name: tunnel-onprem, env: onprem}
+      - targets: ['100.95.144.94:9100']
+        labels: {target_name: tunnel-onprem-w1, env: onprem}
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
