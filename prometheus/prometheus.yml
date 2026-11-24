@@ -32,7 +32,7 @@ scrape_configs:
     static_configs:
       - targets: ['https://onprem.elderberry-coupon.com/readyz']
         labels: {target_name: onprem-standby, env: onprem}
-      - targets: ['https://coupon.elderberry-coupon.com/readyz']
+      - targets: ['https://elderberry-coupon.com/readyz']
         labels: {target_name: service-domain, env: aws}
       - targets: ['https://aws.elderberry-coupon.com/readyz']
         labels: {target_name: aws-alb, env: aws}
