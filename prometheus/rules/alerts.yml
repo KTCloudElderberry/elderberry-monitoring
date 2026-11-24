@@ -46,7 +46,7 @@ groups:
   - name: resource
     rules:
       - alert: NodeHighCPU
-        expr: 100 - (avg by (env, node) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        expr: 100 - (avg by (env, agent, node) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
         for: 5m
         labels:
           severity: warning
@@ -180,16 +180,16 @@ groups:
         annotations:
           summary: "온프렘 Standby 응답 없음"
           description: "온프렘 서비스 점검이 2분 이상 실패했습니다. DR 불가 상태일 수 있습니다."
-
       - alert: OnpremMetricsMissing
-        expr: up{env="onprem"} == 0
-        for: 2m
+        expr: absent_over_time(up{env="onprem", job="onprem-agent"}[1m])
+        for: 30s
         labels:
-          severity: warning
+          severity: critical
           category: standby
+          env: onprem
         annotations:
-          summary: "온프렘 {{ $labels.job }} 수집 실패"
-          description: "온프렘 수집 대상에서 2분 이상 지표를 가져오지 못했습니다."
+          summary: "온프렘 지표 수신 끊김"
+          description: "온프렘 Agent 지표가 1분 이상 들어오지 않았습니다. Standby 전체 장애 또는 터널 끊김 가능성."
       - alert: OnpremNodeAgentDown
         expr: count(count_over_time(up{env="onprem", job="onprem-agent"}[1m])) < 2
         for: 30s
