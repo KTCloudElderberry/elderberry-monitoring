@@ -16,7 +16,7 @@
       "type": "stat",
       "title": "수집 대상 상태",
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 24,
         "x": 0,
         "y": 0
@@ -28,8 +28,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "up",
-          "legendFormat": "{{job}}",
+          "expr": "min by (env, job) (label_replace(up, \"env\", \"kt\", \"env\", \"\"))",
+          "legendFormat": "{{env}} · {{job}}",
           "instant": true
         }
       ],
@@ -76,7 +76,8 @@
           "fields": "",
           "values": false
         }
-      }
+      },
+      "description": "사이트·job별 수집 상태. 같은 job이 여러 개면(Pod·노드) 하나라도 실패 시 DOWN"
     },
     {
       "id": 2,
@@ -87,7 +88,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 6
+        "y": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -139,7 +140,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 6
+        "y": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -148,7 +149,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "probe_success{target_name=\"tunnel-onprem\"}",
+          "expr": "probe_success{target_name=~\"tunnel-onprem.*\"}",
+          "legendFormat": "{{target_name}}",
           "instant": true
         }
       ],
@@ -194,7 +196,8 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "textMode": "value_and_name"
       }
     },
     {
@@ -205,7 +208,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 6
+        "y": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -214,8 +217,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "probe_duration_seconds{target_name=\"tunnel-onprem\"}",
-          "legendFormat": "tunnel-onprem"
+          "expr": "probe_duration_seconds{target_name=~\"tunnel-onprem.*\"}",
+          "legendFormat": "{{target_name}}"
         }
       ],
       "fieldConfig": {
@@ -243,7 +246,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 12
+        "y": 14
       },
       "datasource": {
         "type": "prometheus",
@@ -303,7 +306,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 12
+        "y": 14
       },
       "datasource": {
         "type": "prometheus",
@@ -356,6 +359,126 @@
       }
     },
     {
+      "id": 9,
+      "type": "timeseries",
+      "title": "AWS CPU 사용률",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - avg by (agent) (rate(node_cpu_seconds_total{env=\"aws\", mode=\"idle\"}[5m])))",
+          "legendFormat": "{{agent}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "AWS 메모리 사용률",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - sum by (agent) (node_memory_MemAvailable_bytes{env=\"aws\"}) / sum by (agent) (node_memory_MemTotal_bytes{env=\"aws\"}))",
+          "legendFormat": "{{agent}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
       "id": 7,
       "type": "timeseries",
       "title": "사이트별 쿠폰 발급 처리량",
@@ -364,7 +487,7 @@
         "h": 8,
         "w": 16,
         "x": 0,
-        "y": 20
+        "y": 30
       },
       "datasource": {
         "type": "prometheus",
@@ -435,7 +558,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 20
+        "y": 30
       },
       "datasource": {
         "type": "prometheus",
