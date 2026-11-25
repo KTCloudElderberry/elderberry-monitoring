@@ -52,6 +52,8 @@ scrape_configs:
     params:
       module: [tcp_connect]
     static_configs:
+      - targets: ['100.76.143.125:9100']
+        labels: {target_name: tunnel-onprem, env: onprem}
       - targets: ['100.95.144.94:9100']
         labels: {target_name: tunnel-onprem-w1, env: onprem}
     relabel_configs:
