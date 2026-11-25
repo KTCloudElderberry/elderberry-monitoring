@@ -45,13 +45,13 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "① 입구 (Cloudflare 도메인)",
-      "description": "KT Blackbox가 Cloudflare를 거쳐 /readyz(앱+DB)를 15초마다 점검. 메인은 장애 시 온프렘으로 전환되는 주소, AWS·온프렘은 각 사이트 전용 주소",
+      "title": "1. 접속 주소",
+      "description": "Blackbox가 15초마다 각 주소의 /readyz(앱 + DB)에 접속한 결과. 메인은 장애 시 온프렘으로 바뀌는 주소",
       "gridPos": {
         "h": 12,
         "w": 4,
         "x": 0,
-        "y": 1
+        "y": 3
       },
       "datasource": {
         "type": "prometheus",
@@ -84,11 +84,11 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "DOWN",
+                  "text": "접속 불가",
                   "color": "red"
                 },
                 "1": {
-                  "text": "UP",
+                  "text": "접속 가능",
                   "color": "green"
                 }
               }
@@ -134,7 +134,7 @@
         "h": 12,
         "w": 1,
         "x": 4,
-        "y": 1
+        "y": 3
       },
       "options": {
         "mode": "markdown",
@@ -144,13 +144,13 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "② 현재 운영 사이트",
+      "title": "2. 요청을 처리하는 서버",
       "description": "최근 5분 동안 쿠폰 발급 요청을 처리한 사이트",
       "gridPos": {
         "h": 3,
         "w": 5,
         "x": 5,
-        "y": 1
+        "y": 3
       },
       "datasource": {
         "type": "prometheus",
@@ -203,7 +203,7 @@
         "h": 3,
         "w": 4,
         "x": 10,
-        "y": 1
+        "y": 3
       },
       "datasource": {
         "type": "prometheus",
@@ -252,13 +252,13 @@
     {
       "id": 21,
       "type": "stat",
-      "title": "AWS · 앱 Pod",
+      "title": "AWS · 앱 서버 (Ready Pod)",
       "description": "AWS 쿠폰 앱 가용 Pod 수",
       "gridPos": {
         "h": 3,
         "w": 3,
         "x": 5,
-        "y": 4
+        "y": 6
       },
       "datasource": {
         "type": "prometheus",
@@ -317,7 +317,7 @@
         "h": 3,
         "w": 3,
         "x": 8,
-        "y": 4
+        "y": 6
       },
       "datasource": {
         "type": "prometheus",
@@ -383,13 +383,13 @@
     {
       "id": 23,
       "type": "stat",
-      "title": "AWS · Agent",
-      "description": "최근 1분 안에 지표를 보낸 AWS Agent 수 (노드당 1개, 정상 2)",
+      "title": "AWS · 데이터 보내는 노드",
+      "description": "최근 1분 안에 지표를 보낸 AWS 노드 수 (정상 2)",
       "gridPos": {
         "h": 3,
         "w": 3,
         "x": 11,
-        "y": 4
+        "y": 6
       },
       "datasource": {
         "type": "prometheus",
@@ -445,13 +445,13 @@
     {
       "id": 24,
       "type": "stat",
-      "title": "온프렘 · 앱 Pod",
+      "title": "온프렘 · 앱 서버 (Ready Pod)",
       "description": "온프렘 쿠폰 앱 가용 Pod 수",
       "gridPos": {
         "h": 3,
         "w": 3,
         "x": 5,
-        "y": 7
+        "y": 9
       },
       "datasource": {
         "type": "prometheus",
@@ -514,7 +514,7 @@
         "h": 3,
         "w": 3,
         "x": 8,
-        "y": 7
+        "y": 9
       },
       "datasource": {
         "type": "prometheus",
@@ -580,13 +580,13 @@
     {
       "id": 26,
       "type": "stat",
-      "title": "온프렘 · Agent",
-      "description": "최근 1분 안에 지표를 보낸 온프렘 Agent 수 (노드당 1개, 정상 2)",
+      "title": "온프렘 · 데이터 보내는 노드",
+      "description": "최근 1분 안에 지표를 보낸 온프렘 노드 수 (정상 2)",
       "gridPos": {
         "h": 3,
         "w": 3,
         "x": 11,
-        "y": 7
+        "y": 9
       },
       "datasource": {
         "type": "prometheus",
@@ -648,7 +648,7 @@
         "h": 3,
         "w": 9,
         "x": 5,
-        "y": 10
+        "y": 12
       },
       "datasource": {
         "type": "prometheus",
@@ -711,7 +711,7 @@
         "h": 12,
         "w": 1,
         "x": 14,
-        "y": 1
+        "y": 3
       },
       "options": {
         "mode": "markdown",
@@ -721,13 +721,13 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "③ AWS 사이트 장애",
+      "title": "3. AWS 장애",
       "description": "ServiceDomainDown, AWSOriginDown, AWSMetricsMissing 중 하나라도 발생하면 장애. 발생 시 Discord와 진단 엔진으로 전달",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 15,
-        "y": 1
+        "y": 3
       },
       "datasource": {
         "type": "prometheus",
@@ -748,7 +748,7 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "정상",
+                  "text": "없음",
                   "color": "green"
                 },
                 "1": {
@@ -798,7 +798,7 @@
         "h": 4,
         "w": 4,
         "x": 15,
-        "y": 5
+        "y": 7
       },
       "datasource": {
         "type": "prometheus",
@@ -855,13 +855,13 @@
     {
       "id": 7,
       "type": "stat",
-      "title": "온프렘 Standby 알림",
-      "description": "온프렘에서 발생 중인 알림 수 (Standby·터널·Pod 등). 진단 엔진의 HOLD 판단 근거",
+      "title": "온프렘 경고 알림",
+      "description": "온프렘에서 발생 중인 알림 수. 0이 정상",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 15,
-        "y": 9
+        "y": 11
       },
       "datasource": {
         "type": "prometheus",
@@ -918,7 +918,7 @@
         "h": 12,
         "w": 1,
         "x": 19,
-        "y": 1
+        "y": 3
       },
       "options": {
         "mode": "markdown",
@@ -928,13 +928,13 @@
     {
       "id": 8,
       "type": "stat",
-      "title": "④ 온프렘 전환 준비 (모니터링 기준)",
-      "description": "복제 지연 30초 미만 + 온프렘 도메인 응답 + 쿠폰 앱 Pod 2개 이상 + 터널 정상이면 READY. 실제 전환·HOLD 결정은 진단·복구 엔진이 함",
+      "title": "4. 온프렘으로 넘어갈 수 있는지",
+      "description": "아래 조건이 전부 OK면 전환 가능. 실제 전환은 진단 엔진이 결정",
       "gridPos": {
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 1
+        "y": 3
       },
       "datasource": {
         "type": "prometheus",
@@ -955,11 +955,11 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "HOLD",
+                  "text": "전환 보류",
                   "color": "red"
                 },
                 "1": {
-                  "text": "READY",
+                  "text": "전환 가능",
                   "color": "green"
                 }
               }
@@ -1006,7 +1006,7 @@
         "h": 8,
         "w": 4,
         "x": 20,
-        "y": 5
+        "y": 7
       },
       "datasource": {
         "type": "prometheus",
@@ -1016,31 +1016,31 @@
         {
           "refId": "A",
           "expr": "max(cnpg_pg_replication_lag{env=\"onprem\"}) < bool 30",
-          "legendFormat": "복제 지연 < 30초",
+          "legendFormat": "DB 복제 지연 30초 미만",
           "instant": true
         },
         {
           "refId": "B",
           "expr": "min(probe_success{target_name=\"onprem-standby\"})",
-          "legendFormat": "온프렘 도메인",
+          "legendFormat": "온프렘 주소 접속",
           "instant": true
         },
         {
           "refId": "C",
           "expr": "min(kube_deployment_status_replicas_available{env=\"onprem\", namespace=\"coupon\", deployment=\"coupon\"}) >= bool 2",
-          "legendFormat": "앱 Pod ≥ 2",
+          "legendFormat": "온프렘 앱 서버 2개 이상",
           "instant": true
         },
         {
           "refId": "D",
           "expr": "probe_success{target_name=\"tunnel-onprem\"}",
-          "legendFormat": "터널 cp",
+          "legendFormat": "온프렘 연결 (cp 노드)",
           "instant": true
         },
         {
           "refId": "E",
           "expr": "probe_success{target_name=\"tunnel-onprem-w1\"}",
-          "legendFormat": "터널 w1",
+          "legendFormat": "온프렘 연결 (w1 노드)",
           "instant": true
         }
       ],
@@ -1101,7 +1101,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 13
+        "y": 15
       },
       "panels": []
     },
@@ -1114,7 +1114,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 14
+        "y": 16
       },
       "datasource": {
         "type": "prometheus",
@@ -1178,7 +1178,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 14
+        "y": 16
       },
       "datasource": {
         "type": "prometheus",
@@ -1242,7 +1242,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 14
+        "y": 16
       },
       "datasource": {
         "type": "prometheus",
@@ -1306,7 +1306,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 21
+        "y": 23
       },
       "datasource": {
         "type": "prometheus",
@@ -1370,7 +1370,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 21
+        "y": 23
       },
       "datasource": {
         "type": "prometheus",
@@ -1434,7 +1434,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 21
+        "y": 23
       },
       "datasource": {
         "type": "prometheus",
@@ -1498,7 +1498,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 30
       },
       "panels": []
     },
@@ -1511,7 +1511,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 29
+        "y": 31
       },
       "datasource": {
         "type": "prometheus",
@@ -1606,7 +1606,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 29
+        "y": 31
       },
       "datasource": {
         "type": "prometheus",
@@ -1672,7 +1672,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 38
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -1714,7 +1714,7 @@
         "h": 8,
         "w": 10,
         "x": 8,
-        "y": 38
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -1759,7 +1759,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 38
+        "y": 40
       },
       "datasource": {
         "type": "prometheus",
@@ -1807,7 +1807,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 46
+        "y": 48
       },
       "panels": [
         {
@@ -1818,7 +1818,7 @@
             "h": 8,
             "w": 24,
             "x": 0,
-            "y": 47
+            "y": 49
           },
           "datasource": {
             "type": "prometheus",
@@ -1879,6 +1879,21 @@
           "description": "사이트·job별 수집 상태. 같은 job이 여러 개면(Pod·노드) 하나라도 실패 시 DOWN"
         }
       ]
+    },
+    {
+      "id": 95,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "왼쪽부터 순서대로 봅니다. **1. 접속 주소** → **2. 요청을 처리하는 서버** → **3. AWS 장애** → **4. 온프렘으로 넘어갈 수 있는지**"
+      }
     }
   ]
 }
