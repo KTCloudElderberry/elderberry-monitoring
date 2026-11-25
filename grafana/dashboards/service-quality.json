@@ -489,7 +489,7 @@
       "description": "발급 요청 중 5xx가 아닌 응답 비율. 목표 99.5%",
       "gridPos": {
         "h": 5,
-        "w": 6,
+        "w": 8,
         "x": 0,
         "y": 20
       },
@@ -548,8 +548,8 @@
       "description": "발급 요청 중 300ms 안에 응답한 비율. 목표 99%",
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 6,
+        "w": 8,
+        "x": 8,
         "y": 20
       },
       "datasource": {
@@ -607,8 +607,8 @@
       "description": "발급 요청 95%가 이 시간 안에 응답",
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 20
       },
       "datasource": {
@@ -640,69 +640,6 @@
             ]
           },
           "decimals": 3,
-          "noValue": "—"
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "id": 13,
-      "type": "stat",
-      "title": "에러 예산 남은 양 (1일)",
-      "description": "허용된 실패(0.5%) 중 아직 쓰지 않은 비율. 0% 아래면 목표 초과",
-      "gridPos": {
-        "h": 5,
-        "w": 6,
-        "x": 18,
-        "y": 20
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "service:error_budget_remaining:ratio_1d",
-          "legendFormat": "",
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0
-              },
-              {
-                "color": "green",
-                "value": 0.25
-              }
-            ]
-          },
-          "decimals": 1,
           "noValue": "—"
         },
         "overrides": []
