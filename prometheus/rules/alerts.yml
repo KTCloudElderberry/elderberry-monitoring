@@ -259,8 +259,8 @@ groups:
           severity: warning
           category: security
         annotations:
-          summary: "KT monitoring VM CPU unusually high"
-          description: "KT monitoring VM CPU has been above 30% for 15 minutes (normally under 10%). Check for unknown processes with top."
+          summary: "KT 모니터링 VM CPU 사용률 비정상"
+          description: "KT 모니터링 VM CPU가 15분 넘게 30% 이상입니다 (평소 10% 미만). top으로 모르는 프로세스가 있는지 확인하세요."
       - alert: KTNodeUnusualTraffic
         expr: sum by (env, node) (rate(node_network_transmit_bytes_total{job="kt-node", device!~"lo|veth.*|docker.*|br-.*|tailscale.*"}[5m])) * 8 / 1e6 > 5
         for: 5m
@@ -268,5 +268,5 @@ groups:
           severity: warning
           category: security
         annotations:
-          summary: "KT monitoring VM outbound traffic unusually high"
-          description: "KT monitoring VM is sending more than 5 Mbps for 5 minutes (normally under 0.01 Mbps). Possible DDoS or proxy abuse."
+          summary: "KT 모니터링 VM 송신 트래픽 비정상"
+          description: "KT 모니터링 VM이 5분 넘게 5 Mbps 이상 보내고 있습니다 (평소 0.01 Mbps 미만). DDoS 공격이나 프록시 악용 가능성이 있습니다."
