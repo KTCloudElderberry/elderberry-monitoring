@@ -15,7 +15,7 @@
     {
       "id": 100,
       "type": "row",
-      "title": "1. 사용자 접속 서버 상태 · 사용자가 보는 서버가 지금 살아 있는가",
+      "title": "1. 사용자 접속 상태",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -31,14 +31,14 @@
       "title": "",
       "transparent": true,
       "gridPos": {
-        "h": 3,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 1
       },
       "options": {
         "mode": "markdown",
-        "content": "**측정 방법** · KT 모니터링 VM이 사용자 접속 주소 **elderberry-coupon.com** 에 15초마다 직접 접속해 봅니다. Cloudflare → 현재 서비스 중인 사이트(평시 AWS, 장애 시 온프레미스) → 쿠폰 앱 → DB 까지 거쳐 `/readyz` 가 200으로 응답하면 **접속 가능**입니다. 쿠폰 앱까지 요청이 도달하지 못하는 장애(사이트 전체 다운)도 여기서 잡힙니다."
+        "content": "사용자 접속 주소(**elderberry-coupon.com**)에 15초마다 접속해서 앱과 DB까지 응답하는지 확인합니다."
       }
     },
     {
@@ -456,7 +456,7 @@
     {
       "id": 101,
       "type": "row",
-      "title": "2. 쿠폰 발급 API 품질 (SLO) · 서버에 도착한 요청을 잘 처리하고 있는가",
+      "title": "2. 쿠폰 발급 품질 (SLO)",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -472,14 +472,14 @@
       "title": "",
       "transparent": true,
       "gridPos": {
-        "h": 3,
+        "h": 2,
         "w": 24,
         "x": 0,
         "y": 17
       },
       "options": {
         "mode": "markdown",
-        "content": "**측정 방법** · 쿠폰 앱 서버가 **발급 API(/api/coupons/issue)** 요청마다 남기는 기록(응답 코드, 처리 시간)으로 계산합니다. AWS·온프레미스를 합산합니다. **성공** = 5xx가 아닌 응답 (중복 차단·수량 소진도 정상 응답이라 성공). **목표(SLO)** · 성공률 99.5% (30일) · 요청의 99%가 300ms 이내. 요청이 없으면 계산할 대상이 없어 `—` 로 표시됩니다."
+        "content": "쿠폰 발급 요청의 응답 기록으로 계산합니다. 5xx가 아니면 성공으로 봅니다. 목표는 **성공률 99.5%**, **요청의 99%가 300ms 이내**입니다."
       }
     },
     {
@@ -666,7 +666,7 @@
       "description": "초당 발급 요청과 그중 5xx 에러",
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 24,
         "x": 0,
         "y": 25
       },
@@ -724,81 +724,13 @@
       }
     },
     {
-      "id": 15,
-      "type": "timeseries",
-      "title": "에러 예산 소진 속도",
-      "description": "1배 = 30일 동안 예산을 딱 맞게 쓰는 속도. 6배 주황, 14.4배 빨강(빠른 소진 알림 기준)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 25
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "service:error_budget_burn:rate5m",
-          "legendFormat": "5분"
-        },
-        {
-          "refId": "B",
-          "expr": "service:error_budget_burn:rate1h",
-          "legendFormat": "1시간"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "x",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 6
-              },
-              {
-                "color": "red",
-                "value": 14.4
-              }
-            ]
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
       "id": 16,
       "type": "timeseries",
       "title": "발급 API 성공률 추이",
       "description": "",
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 24,
         "x": 0,
         "y": 33
       },
@@ -838,65 +770,6 @@
           },
           "max": 1,
           "decimals": 2
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 17,
-      "type": "timeseries",
-      "title": "응답 시간 P95 추이",
-      "description": "",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 33
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "service:http_request_duration_seconds:p95_5m",
-          "legendFormat": "P95 (5분)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 0.3
-              }
-            ]
-          },
-          "min": 0
         },
         "overrides": []
       },
