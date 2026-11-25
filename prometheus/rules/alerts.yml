@@ -46,7 +46,7 @@ groups:
   - name: resource
     rules:
       - alert: NodeHighCPU
-        expr: 100 - (avg by (env, agent, node) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        expr: 100 - (avg by (env, agent, node) (rate(node_cpu_seconds_total{mode="idle"}[15m])) * 100) > 85
         for: 5m
         labels:
           severity: warning
@@ -249,3 +249,24 @@ groups:
         annotations:
           summary: "{{ $labels.site }} 쿠폰 발급 오류 발생"
           description: "DB 오류 등으로 발급에 실패한 요청이 1분 이상 계속됩니다."
+
+  - name: kt-security
+    rules:
+      - alert: KTNodeUnusualCPU
+        expr: 100 * (1 - avg by (env, node) (rate(node_cpu_seconds_total{job="kt-node", mode="idle"}[15m]))) > 30
+        for: 15m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "KT monitoring VM CPU unusually high"
+          description: "KT monitoring VM CPU has been above 30% for 15 minutes (normally under 10%). Check for unknown processes with top."
+      - alert: KTNodeUnusualTraffic
+        expr: sum by (env, node) (rate(node_network_transmit_bytes_total{job="kt-node", device!~"lo|veth.*|docker.*|br-.*|tailscale.*"}[5m])) * 8 / 1e6 > 5
+        for: 5m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "KT monitoring VM outbound traffic unusually high"
+          description: "KT monitoring VM is sending more than 5 Mbps for 5 minutes (normally under 0.01 Mbps). Possible DDoS or proxy abuse."

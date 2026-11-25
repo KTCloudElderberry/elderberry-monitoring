@@ -39,7 +39,7 @@ services:
     volumes:
       - ./blackbox:/etc/blackbox:Z
     ports:
-      - "9115:9115"
+      - "127.0.0.1:9115:9115"
     mem_limit: 64m
     restart: unless-stopped
 
