@@ -22,6 +22,9 @@ route:
   group_interval: 1m
   repeat_interval: 1h
   routes:
+    # 엔진 대상 아님: Discord로만
+    - matchers: ['alertname=~"PodNotReady|KTNode.*|DiagnosisEngineDown"']
+      receiver: discord
     # 온프렘 전체: 진단 엔진에도 전달 (HOLD 판단용, warning 포함)
     # category가 달라도 한 메시지로 묶이도록 env 기준으로만 묶음
     - matchers: ['env="onprem"']
