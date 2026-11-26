@@ -23,7 +23,7 @@ groups:
       - alert: PodNotReady
         # 끝난 Pod(Job 완료·실패)는 Ready가 될 수 없으므로 제외
         expr: |
-          sum by (env, namespace, pod) (kube_pod_status_ready{condition="false", namespace!~"kube-system"}) > 0
+          sum by (env, namespace, pod) (kube_pod_status_ready{condition="false", namespace!~"kube-system", pod!~".*-smoke-test-.*"}) > 0
           unless on (env, namespace, pod)
           sum by (env, namespace, pod) (kube_pod_status_phase{phase=~"Succeeded|Failed"}) > 0
         for: 2m
