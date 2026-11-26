@@ -724,7 +724,7 @@
       "title": "3. AWS 장애",
       "description": "ServiceDomainDown, AWSOriginDown, AWSMetricsMissing 중 하나라도 발생하면 장애. 발생 시 Discord와 진단 엔진으로 전달",
       "gridPos": {
-        "h": 4,
+        "h": 3,
         "w": 4,
         "x": 15,
         "y": 3
@@ -795,10 +795,10 @@
       "title": "발급 API 성공률 (최근 5분)",
       "description": "쿠폰 발급 요청 중 5xx가 아닌 응답 비율. 목표 99.5%",
       "gridPos": {
-        "h": 4,
+        "h": 3,
         "w": 4,
         "x": 15,
-        "y": 7
+        "y": 6
       },
       "datasource": {
         "type": "prometheus",
@@ -858,10 +858,10 @@
       "title": "온프렘 경고 알림",
       "description": "온프렘에서 발생 중인 알림 수. 0이 정상",
       "gridPos": {
-        "h": 4,
+        "h": 3,
         "w": 4,
         "x": 15,
-        "y": 11
+        "y": 9
       },
       "datasource": {
         "type": "prometheus",
@@ -943,7 +943,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(max(cnpg_pg_replication_lag{env=\"onprem\"}) < bool 30) * on() (min(probe_success{target_name=\"onprem-standby\"})) * on() (min(kube_deployment_status_replicas_available{env=\"onprem\", namespace=\"coupon\", deployment=\"coupon\"}) >= bool 2) * on() (min(probe_success{target_name=~\"tunnel-onprem.*\"}))",
+          "expr": "(max(cnpg_pg_replication_lag{env=\"onprem\"}) < bool 30) * on() (min(cnpg_pg_replication_is_wal_receiver_up{env=\"onprem\"})) * on() (min(kube_node_status_condition{env=\"onprem\", condition=\"Ready\", status=\"true\"})) * on() (min(probe_success{target_name=\"onprem-standby\"})) * on() (min(kube_deployment_status_replicas_available{env=\"onprem\", namespace=\"coupon\", deployment=\"coupon\"}) >= bool 2) * on() (min(probe_success{target_name=~\"tunnel-onprem.*\"}))",
           "legendFormat": "판정",
           "instant": true
         }
@@ -1015,32 +1015,38 @@
       "targets": [
         {
           "refId": "A",
+          "expr": "min(cnpg_pg_replication_is_wal_receiver_up{env=\"onprem\"})",
+          "legendFormat": "DB 스트리밍 연결",
+          "instant": true
+        },
+        {
+          "refId": "B",
           "expr": "max(cnpg_pg_replication_lag{env=\"onprem\"}) < bool 30",
           "legendFormat": "DB 복제 지연 30초 미만",
           "instant": true
         },
         {
-          "refId": "B",
+          "refId": "C",
+          "expr": "min(kube_node_status_condition{env=\"onprem\", condition=\"Ready\", status=\"true\"})",
+          "legendFormat": "온프렘 노드 Ready",
+          "instant": true
+        },
+        {
+          "refId": "D",
           "expr": "min(probe_success{target_name=\"onprem-standby\"})",
           "legendFormat": "온프렘 주소 접속",
           "instant": true
         },
         {
-          "refId": "C",
+          "refId": "E",
           "expr": "min(kube_deployment_status_replicas_available{env=\"onprem\", namespace=\"coupon\", deployment=\"coupon\"}) >= bool 2",
           "legendFormat": "온프렘 앱 서버 2개 이상",
           "instant": true
         },
         {
-          "refId": "D",
-          "expr": "probe_success{target_name=\"tunnel-onprem\"}",
-          "legendFormat": "온프렘 연결 (cp 노드)",
-          "instant": true
-        },
-        {
-          "refId": "E",
-          "expr": "probe_success{target_name=\"tunnel-onprem-w1\"}",
-          "legendFormat": "온프렘 연결 (w1 노드)",
+          "refId": "F",
+          "expr": "min(probe_success{target_name=~\"tunnel-onprem.*\"})",
+          "legendFormat": "온프렘 연결 (cp·w1)",
           "instant": true
         }
       ],
@@ -1601,7 +1607,7 @@
       "id": 11,
       "type": "state-timeline",
       "title": "알림 발생 타임라인",
-      "description": "",
+      "description": "발생한 알림이 빨간색으로 표시됨. 알림이 없는 구간은 '발생 중인 알림 없음' 줄에 초록색",
       "gridPos": {
         "h": 9,
         "w": 12,
@@ -1615,8 +1621,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "ALERTS{alertstate=\"firing\"}",
-          "legendFormat": "{{alertname}} ({{env}})"
+          "expr": "ALERTS{alertstate=\"firing\"} or on() label_replace(vector(0), \"alertname\", \"발생 중인 알림 없음\", \"\", \"\")",
+          "legendFormat": "{{alertname}} {{env}}"
         }
       ],
       "fieldConfig": {
@@ -1625,6 +1631,10 @@
             {
               "type": "value",
               "options": {
+                "0": {
+                  "text": "없음",
+                  "color": "green"
+                },
                 "1": {
                   "text": "발생",
                   "color": "red"
@@ -1636,11 +1646,11 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "green",
                 "value": null
               },
               {
-                "color": "green",
+                "color": "red",
                 "value": 1
               }
             ]
@@ -1893,6 +1903,78 @@
       "options": {
         "mode": "markdown",
         "content": "왼쪽부터 순서대로 봅니다. **1. 접속 주소** → **2. 요청을 처리하는 서버** → **3. AWS 장애** → **4. 온프렘으로 넘어갈 수 있는지**"
+      }
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "진단 엔진",
+      "description": "KT Blackbox가 진단 엔진 /healthz를 15초마다 점검. 2분 넘게 실패하면 DiagnosisEngineDown 알림",
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 15,
+        "y": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{target_name=\"diagnosis-engine\"}",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "응답 없음",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "정상",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "확인 불가"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "justifyMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
       }
     }
   ]
