@@ -36,6 +36,8 @@ scrape_configs:
         labels: {target_name: service-domain, env: aws}
       - targets: ['https://aws.elderberry-coupon.com/readyz']
         labels: {target_name: aws-alb, env: aws}
+      - targets: ['http://172.27.0.214:8001/healthz']
+        labels: {target_name: diagnosis-engine, env: kt}
   
     relabel_configs:
       - source_labels: [__address__]
