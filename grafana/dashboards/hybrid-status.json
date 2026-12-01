@@ -943,7 +943,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(max(cnpg_pg_replication_lag{env=\"onprem\"}) < bool 30) * on() (min(cnpg_pg_replication_is_wal_receiver_up{env=\"onprem\"})) * on() (min(kube_node_status_condition{env=\"onprem\", condition=\"Ready\", status=\"true\"})) * on() (min(probe_success{target_name=\"onprem-standby\"})) * on() (min(kube_deployment_status_replicas_available{env=\"onprem\", namespace=\"coupon\", deployment=\"coupon\"}) >= bool 2) * on() (min(probe_success{target_name=~\"tunnel-onprem.*\"}))",
+          "expr": "(max(cnpg_pg_replication_lag{env=\"onprem\"}) < bool 30) * on() (min(max_over_time(cnpg_pg_replication_is_wal_receiver_up{env=\"onprem\"}[5m]))) * on() (min(kube_node_status_condition{env=\"onprem\", condition=\"Ready\", status=\"true\"})) * on() (min(probe_success{target_name=\"onprem-standby\"})) * on() (min(kube_deployment_status_replicas_available{env=\"onprem\", namespace=\"coupon\", deployment=\"coupon\"}) >= bool 2) * on() (min(probe_success{target_name=~\"tunnel-onprem.*\"}))",
           "legendFormat": "판정",
           "instant": true
         }
@@ -1015,8 +1015,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min(cnpg_pg_replication_is_wal_receiver_up{env=\"onprem\"})",
-          "legendFormat": "DB 스트리밍 연결",
+          "expr": "min(max_over_time(cnpg_pg_replication_is_wal_receiver_up{env=\"onprem\"}[5m]))",
+          "legendFormat": "DB 스트리밍 연결 (최근 5분)",
           "instant": true
         },
         {
